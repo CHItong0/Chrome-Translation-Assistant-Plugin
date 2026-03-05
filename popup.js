@@ -42,6 +42,16 @@ function loadSettings() {
 }
 
 function setupEventListeners() {
+  // Tab 切换
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
   document.getElementById('saveBtn').addEventListener('click', saveSettings);
   document.getElementById('addSiteBtn').addEventListener('click', addExcludedSite);
   document.getElementById('addModelBtn').addEventListener('click', showAddModelForm);
@@ -60,20 +70,15 @@ function renderModels() {
   currentModels.forEach((model, index) => {
     const item = document.createElement('div');
     item.className = `model-item ${model.enabled ? 'active' : ''}`;
-    item.onclick = (e) => {
-      if (!e.target.classList.contains('small')) {
-        enableModel(index);
-      }
-    };
 
     item.innerHTML = `
-      <div class="model-name">
-        <span>${model.name}</span>
+      <div class="model-header">
+        <span class="model-name">${model.name}</span>
         ${model.enabled ? '<span class="model-badge">已启用</span>' : ''}
       </div>
       <div class="model-info">${model.type} · ${model.modelId || '未设置模型'}</div>
       <div class="model-actions">
-        <button class="small ${model.enabled ? 'danger' : ''}" onclick="enableModel(${index})">
+        <button class="small ${model.enabled ? 'danger' : ''}" onclick="toggleModel(${index})">
           ${model.enabled ? '禁用' : '启用'}
         </button>
         <button class="small secondary" onclick="editModel(${index})">编辑</button>
@@ -84,7 +89,22 @@ function renderModels() {
   });
 }
 
-// 启用/切换模型
+// 切换模型启用状态
+window.toggleModel = function(index) {
+  const model = currentModels[index];
+  if (model.enabled) {
+    // 如果已经启用，则禁用
+    model.enabled = false;
+  } else {
+    // 如果未启用，先禁用其他所有模型，再启用当前模型
+    currentModels.forEach(m => m.enabled = false);
+    model.enabled = true;
+  }
+  renderModels();
+  saveSettingsSilent();
+};
+
+// 启用模型（点击整个卡片时）
 window.enableModel = function(index) {
   currentModels.forEach(m => m.enabled = false);
   currentModels[index].enabled = true;
@@ -95,7 +115,7 @@ window.enableModel = function(index) {
 // 显示添加表单
 function showAddModelForm() {
   document.getElementById('formTitle').textContent = '添加新模型';
-  document.getElementById('editModelId').value = '';
+  document.getElementById('editModelIndex').value = '';
   document.getElementById('modelName').value = '';
   document.getElementById('modelType').value = '';
   document.getElementById('apiUrl').value = '';
@@ -109,7 +129,7 @@ function showAddModelForm() {
 window.editModel = function(index) {
   const model = currentModels[index];
   document.getElementById('formTitle').textContent = '编辑模型';
-  document.getElementById('editModelId').value = index;
+  document.getElementById('editModelIndex').value = index;
   document.getElementById('modelName').value = model.name;
   document.getElementById('modelType').value = model.type;
   document.getElementById('apiUrl').value = model.apiUrl;
@@ -121,7 +141,7 @@ window.editModel = function(index) {
 
 // 保存模型
 function saveModel() {
-  const index = document.getElementById('editModelId').value;
+  const index = document.getElementById('editModelIndex').value;
   const name = document.getElementById('modelName').value.trim();
   const type = document.getElementById('modelType').value.trim() || 'custom';
   const apiUrl = document.getElementById('apiUrl').value.trim();
