@@ -202,6 +202,8 @@ async function callOpenAI(model, prompt) {
 
 // 智谱 API 调用
 async function callZhipu(model, prompt) {
+  Logger.info('智谱API请求', { url: model.apiUrl, model: model.modelId });
+
   const response = await fetch(model.apiUrl, {
     method: 'POST',
     headers: {
@@ -217,13 +219,16 @@ async function callZhipu(model, prompt) {
     })
   });
 
+  Logger.info('智谱API响应状态', { status: response.status, statusText: response.statusText });
+
   if (!response.ok) {
     const errorText = await response.text();
     Logger.error('智谱API请求失败', { status: response.status, error: errorText });
-    throw new Error(`API 请求失败: ${response.status}`);
+    throw new Error(`API 请求失败: ${response.status} - ${errorText}`);
   }
 
   const data = await response.json();
+  Logger.info('智谱API响应数据', { data });
   return data.choices[0].message.content;
 }
 
