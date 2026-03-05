@@ -1,79 +1,66 @@
-/* AI Translation Assistant Styles */
+#ai-translator-popup {
+  display: none;
+  position: absolute;
+  z-index: 2147483647;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  min-width: 200px;
+  max-width: 400px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
 
-* {
-  box-sizing: border-box;
-  margin: 0;
+#ai-translator-popup.visible {
+  display: block;
+}
+
+.popup-content {
   padding: 0;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #eee;
+  border-radius: 8px 8px 0 0;
+}
+
+.original-text {
+  font-weight: 600;
+  color: #333;
   font-size: 14px;
-  line-height: 1.5;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #999;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.close-btn:hover {
   color: #333;
 }
 
-/* Popup styles */
-.popup-container {
-  width: 300px;
-  padding: 16px;
+.popup-body {
+  padding: 15px;
 }
 
-.popup-container h1 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #1a73e8;
+.phonetic {
+  color: #666;
+  font-size: 13px;
+  margin-bottom: 8px;
+  font-style: italic;
 }
 
-.translation-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.translation-options button {
-  padding: 10px 16px;
+.translation {
+  color: #333;
   font-size: 14px;
-  font-weight: 500;
-  color: #fff;
-  background-color: #1a73e8;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.translation-options button:hover {
-  background-color: #1557b0;
-}
-
-.translation-options button:active {
-  background-color: #124a99;
-}
-
-.result {
-  margin-top: 16px;
-  padding: 12px;
-  background-color: #f8f9fa;
-  border-radius: 4px;
-  min-height: 40px;
-  word-wrap: break-word;
-}
-
-/* Content script translation popup */
-.translation-popup {
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  padding: 12px 16px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.translated-page {
-  padding: 20px;
-  font-size: 16px;
-  line-height: 1.8;
+  line-height: 1.5;
 }
