@@ -11,7 +11,7 @@ const DEFAULT_MODELS = [
     type: 'openai',
     apiUrl: 'https://api.openai.com/v1/chat/completions',
     apiKey: '',
-    modelId: 'gpt-3.5-turbo',
+    modelId: 'gpt-4',
     enabled: false
   },
   {
