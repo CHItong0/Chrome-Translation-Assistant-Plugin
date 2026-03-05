@@ -53,6 +53,7 @@ function setupEventListeners() {
   });
 
   document.getElementById('saveBtn').addEventListener('click', saveSettings);
+  document.getElementById('viewLogsBtn').addEventListener('click', viewLogs);
   document.getElementById('addSiteBtn').addEventListener('click', addExcludedSite);
   document.getElementById('addModelBtn').addEventListener('click', showAddModelForm);
   document.getElementById('saveModelBtn').addEventListener('click', saveModel);
@@ -274,4 +275,24 @@ function renderExcludedSites(sites) {
 
 function showStatus(message) {
   document.getElementById('saveStatus').textContent = message;
+}
+
+function viewLogs() {
+  chrome.storage.local.get(['translationLogs'], (result) => {
+    const logs = result.translationLogs || [];
+    const viewer = document.getElementById('logViewer');
+    if (logs.length === 0) {
+      viewer.innerHTML = '<div style="color:#666;">暂无日志</div>';
+    } else {
+      viewer.innerHTML = logs.map(log =>
+        `<div style="margin-bottom:8px; padding:4px; background:#fff; border-radius:4px;">
+          <span style="color:#888;">${log.time}</span>
+          <span style="color:${log.level==='ERROR'?'red':log.level==='WARN'?'orange':'green'}; font-weight:bold;">[${log.level}]</span>
+          <span>${log.message}</span>
+          ${log.data ? `<div style="color:#666; margin-top:2px;">${JSON.stringify(log.data)}</div>` : ''}
+        </div>`
+      ).join('');
+    }
+    viewer.style.display = viewer.style.display === 'none' ? 'block' : 'none';
+  });
 }
