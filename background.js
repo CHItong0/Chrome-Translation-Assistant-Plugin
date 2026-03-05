@@ -22,13 +22,25 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
+// 获取当前启用的模型
+async function getEnabledModel() {
+  const result = await chrome.storage.local.get(['aiModels']);
+  const models = result.aiModels || [];
+  return models.find(m => m.enabled);
+}
+
 // 翻译整页
 async function translatePage(tabId, mode) {
-  // 获取配置
-  const config = await chrome.storage.local.get(['apiUrl', 'apiKey', 'modelName']);
+  // 获取启用的模型
+  const model = await getEnabledModel();
 
-  if (!config.apiUrl) {
-    chrome.tabs.sendMessage(tabId, { type: 'error', message: '请先在插件设置中配置 API' });
+  if (!model) {
+    chrome.tabs.sendMessage(tabId, { type: 'error', message: '请先在插件设置中启用一个 AI 模型' });
+    return;
+  }
+
+  if (!model.apiKey) {
+    chrome.tabs.sendMessage(tabId, { type: 'error', message: '请先配置 API Key' });
     return;
   }
 
@@ -46,7 +58,7 @@ async function translatePage(tabId, mode) {
 
   // 调用 API 翻译
   try {
-    const translated = await callTranslationAPI(config, text, mode);
+    const translated = await callTranslationAPI(model, text, mode);
 
     // 发送翻译结果到 content script
     chrome.tabs.sendMessage(tabId, {
@@ -59,20 +71,111 @@ async function translatePage(tabId, mode) {
   }
 }
 
-// 调用 LLM API
-async function callTranslationAPI(config, text, mode) {
+// 根据模型类型调用不同的 API
+async function callTranslationAPI(model, text, mode) {
   const prompt = mode === 'translated_only'
     ? `请将以下英文翻译成中文，只返回翻译结果，不要有任何额外内容:\n\n${text}`
     : `请将以下英文翻译成中文。保持原文和译文交替显示的格式，每段原文后面跟对应译文。用分隔线区分不同段落:\n\n${text}`;
 
-  const response = await fetch(config.apiUrl, {
+  switch (model.type) {
+    case 'openai':
+      return await callOpenAI(model, prompt);
+    case 'zhipu':
+      return await callZhipu(model, prompt);
+    case 'anthropic':
+      return await callAnthropic(model, prompt);
+    case 'custom':
+    default:
+      return await callCustomAPI(model, prompt);
+  }
+}
+
+// OpenAI API 调用
+async function callOpenAI(model, prompt) {
+  const response = await fetch(model.apiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
+      'Authorization': `Bearer ${model.apiKey}`
     },
     body: JSON.stringify({
-      model: config.modelName || 'gpt-3.5-turbo',
+      model: model.modelId,
+      messages: [
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 4000
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`API 请求失败: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+// 智谱 API 调用
+async function callZhipu(model, prompt) {
+  const response = await fetch(model.apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `${model.apiKey}`
+    },
+    body: JSON.stringify({
+      model: model.modelId,
+      messages: [
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 4000
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`API 请求失败: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+// Anthropic (Claude) API 调用
+async function callAnthropic(model, prompt) {
+  const response = await fetch(model.apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': model.apiKey,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: model.modelId,
+      max_tokens: 4000,
+      messages: [
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`API 请求失败: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.content[0].text;
+}
+
+// 自定义 API 调用（兼容 OpenAI 格式）
+async function callCustomAPI(model, prompt) {
+  const response = await fetch(model.apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${model.apiKey}`
+    },
+    body: JSON.stringify({
+      model: model.modelId,
       messages: [
         { role: 'user', content: prompt }
       ],
@@ -107,35 +210,30 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // 翻译选中文本
 async function translateSelectedText(tabId, text) {
-  const config = await chrome.storage.local.get(['apiUrl', 'apiKey', 'modelName']);
+  const model = await getEnabledModel();
 
-  if (!config.apiUrl) {
-    throw new Error('请先配置 API');
+  if (!model) {
+    throw new Error('请先启用一个 AI 模型');
+  }
+
+  if (!model.apiKey) {
+    throw new Error('请先配置 API Key');
   }
 
   const prompt = `请翻译以下内容为中文，给出翻译和音标（如果有）:\n\n${text}`;
 
-  const response = await fetch(config.apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
-    },
-    body: JSON.stringify({
-      model: config.modelName || 'gpt-3.5-turbo',
-      messages: [
-        { role: 'user', content: prompt }
-      ],
-      max_tokens: 500
-    })
-  });
-
-  if (!response.ok) {
-    throw new Error(`API 请求失败: ${response.status}`);
+  // 根据不同模型类型调用
+  switch (model.type) {
+    case 'openai':
+      return await callOpenAI(model, prompt);
+    case 'zhipu':
+      return await callZhipu(model, prompt);
+    case 'anthropic':
+      return await callAnthropic(model, prompt);
+    case 'custom':
+    default:
+      return await callCustomAPI(model, prompt);
   }
-
-  const data = await response.json();
-  return data.choices[0].message.content;
 }
 
 // 获取音标（使用免费字典 API）
