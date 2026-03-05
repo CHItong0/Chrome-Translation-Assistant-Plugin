@@ -129,8 +129,7 @@ async function translatePage(tabId, mode) {
     Logger.info('翻译成功', { resultLength: translated.length });
 
     // 保存日志到文件
-    await Logger.saveToFile();
-
+    
     // 发送翻译结果到 content script
     chrome.tabs.sendMessage(tabId, {
       type: 'translated',
@@ -140,8 +139,7 @@ async function translatePage(tabId, mode) {
   } catch (error) {
     Logger.error('翻译失败', { error: error.message, stack: error.stack });
     // 保存日志到文件
-    await Logger.saveToFile();
-    chrome.tabs.sendMessage(tabId, { type: 'error', message: error.message });
+        chrome.tabs.sendMessage(tabId, { type: 'error', message: error.message });
   }
 }
 
@@ -317,13 +315,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     Logger.info('收到翻译请求', { text: request.text });
     translateSelectedText(sender.tab.id, request.text)
       .then(async result => {
-        await Logger.saveToFile();
-        sendResponse({ success: true, result });
+                sendResponse({ success: true, result });
       })
       .catch(async error => {
         Logger.error('翻译失败', { error: error.message });
-        await Logger.saveToFile();
-        sendResponse({ success: false, error: error.message });
+                sendResponse({ success: false, error: error.message });
       });
     return true;
   }
