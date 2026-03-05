@@ -150,18 +150,24 @@ async function callTranslationAPI(model, text, mode) {
     : `请将以下英文翻译成中文。保持原文和译文交替显示的格式，每段原文后面跟对应译文。用分隔线区分不同段落:\n\n${text}`;
 
   Logger.info('准备调用API', { type: model.type, modelId: model.modelId });
+  Logger.info('进入switch', { type: model.type });
 
   switch (model.type) {
     case 'openai':
+      Logger.info('选择openai');
       return await callOpenAI(model, prompt);
     case 'zhipu':
+      Logger.info('选择zhipu');
       return await callZhipu(model, prompt);
     case 'anthropic':
+      Logger.info('选择anthropic');
       return await callAnthropic(model, prompt);
     case 'minimax':
+      Logger.info('选择minimax');
       return await callMinimax(model, prompt);
     case 'custom':
     default:
+      Logger.info('选择custom');
       return await callCustomAPI(model, prompt);
   }
 }
