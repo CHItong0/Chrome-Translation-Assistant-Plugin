@@ -5,3 +5,13 @@
 {"t":0,"agent":"aba0a24","agent_type":"unknown","event":"agent_stop","success":true}
 {"t":0,"agent":"system","event":"skill_invoked","skill_name":"superpowers:subagent-driven-development"}
 {"t":0,"agent":"a0476e0","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a0476e0","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":144360}
+{"t":0,"agent":"a89a995","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a89a995","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":134037}
+{"t":0,"agent":"a117f1f","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a117f1f","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":99402}
+{"t":0,"agent":"ad4053e","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"ad4053e","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":89687}
+{"t":0,"agent":"a6041cf","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a6041cf","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":138786}
+{"t":0,"agent":"ad3c128","agent_type":"executor","event":"agent_start","parent_mode":"none"}
