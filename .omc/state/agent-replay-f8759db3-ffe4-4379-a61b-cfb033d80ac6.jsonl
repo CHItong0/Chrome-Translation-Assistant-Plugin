@@ -15,3 +15,12 @@
 {"t":0,"agent":"a6041cf","agent_type":"executor","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"a6041cf","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":138786}
 {"t":0,"agent":"ad3c128","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"ad3c128","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":145905}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"superpowers:finishing-a-development-branch"}
+{"t":0,"agent":"a16d259","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a7966b8","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"aa2a0f5","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"aed6667","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a8336c9","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"aca0125","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a00d943","agent_type":"unknown","event":"agent_stop","success":true}

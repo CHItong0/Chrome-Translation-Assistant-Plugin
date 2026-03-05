@@ -1,7 +1,7 @@
 {
   "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"cd E:/dev/lag && git status\",\"description\":\"Check git status\"}",
-  "error": "Exit code 128\nfatal: not a git repository (or any of the parent directories): .git\n\nfatal: not a git repository (or any of the parent directories): .git",
-  "timestamp": "2026-03-05T02:50:39.860Z",
+  "tool_input_preview": "{\"command\":\"powershell -Command \\\"Add-Type -AssemblyName System.Drawing; \\\\$bmp = New-Object System.Drawing.Bitmap(16, 16); \\\\$g = [System.Drawing.Graphics]::FromImage(\\\\$bmp); \\\\$g.Clear([System.Draw...",
+  "error": "Exit code 1\n����λ�� ��:1 �ַ�: 286\r\n+ ... ial', 8, [System.Drawing.FontStyle]::Bold); \\.DrawString('��', \\, [Sys ...\r\n+                                                                  ~\r\n��,������ȱ�ٱ���ʽ��\r\n����λ�� ��:1 �ַ�: 287\r\n+ ... l', 8, [System.Drawing.FontStyle]::Bold); \\.DrawString('��', \\, [Syste ...\r\n+                                                                 ~\r\n����ʽ������а�������ı�ǡ�\\����\r\n����λ�� ��:1 �ַ�: 286\r\n+ ... ial', 8, [System.Drawing.FontStyle]::Bold); \\.DrawString('��...",
+  "timestamp": "2026-03-05T03:18:40.550Z",
   "retry_count": 1
 }
