@@ -287,9 +287,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === 'translate') {
     Logger.info('收到翻译请求', { text: request.text });
     translateSelectedText(sender.tab.id, request.text)
-      .then(result => sendResponse({ success: true, result }))
-      .catch(error => {
+      .then(async result => {
+        await Logger.saveToFile();
+        sendResponse({ success: true, result });
+      })
+      .catch(async error => {
         Logger.error('翻译失败', { error: error.message });
+        await Logger.saveToFile();
         sendResponse({ success: false, error: error.message });
       });
     return true;
