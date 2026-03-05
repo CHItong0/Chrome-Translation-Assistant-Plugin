@@ -78,29 +78,33 @@
     }
     button {
       padding: 8px 16px;
-      background: #4CAF50;
       color: white;
       border: none;
       border-radius: 4px;
       cursor: pointer;
       font-size: 12px;
     }
-    button:hover {
+    button.primary {
+      background: #4CAF50;
+    }
+    button.primary:hover {
       background: #45a049;
     }
     button.secondary {
       background: #666;
     }
+    button.secondary:hover {
+      background: #555;
+    }
     button.danger {
       background: #f44336;
+    }
+    button.danger:hover {
+      background: #d32f2f;
     }
     button.small {
       padding: 4px 8px;
       font-size: 11px;
-    }
-    button:disabled {
-      background: #ccc;
-      cursor: not-allowed;
     }
 
     /* 模型列表 */
@@ -114,7 +118,6 @@
       border-radius: 6px;
       padding: 10px;
       margin-bottom: 8px;
-      cursor: pointer;
       transition: all 0.2s;
     }
     .model-item:hover {
@@ -184,12 +187,12 @@
       margin: 3px;
       font-size: 11px;
     }
-    .site-tag span {
+    .site-tag .remove {
       cursor: pointer;
       margin-left: 5px;
       color: #666;
     }
-    .site-tag span:hover {
+    .site-tag .remove:hover {
       color: red;
     }
 
@@ -242,12 +245,12 @@
       <input type="password" id="apiKey" placeholder="API Key（修改时留空不修改）">
       <input type="text" id="modelId" placeholder="模型 ID（如：gpt-3.5-turbo）">
       <div class="form-actions">
-        <button id="saveModelBtn">保存</button>
+        <button id="saveModelBtn" class="primary">保存</button>
         <button id="cancelModelBtn" class="secondary">取消</button>
       </div>
     </div>
 
-    <button id="addModelBtn" style="width: 100%;">+ 添加模型</button>
+    <button id="addModelBtn" class="primary" style="width: 100%;">+ 添加模型</button>
   </div>
 
   <!-- Tab 2: 翻译设置 -->
@@ -264,13 +267,13 @@
       <label>排除的网站（这些网站不会触发翻译）</label>
       <div class="add-site-row">
         <input type="text" id="newSite" placeholder="输入域名，如: example.com">
-        <button id="addSiteBtn">添加</button>
+        <button id="addSiteBtn" class="primary">添加</button>
       </div>
       <div id="excludedSites" class="excluded-sites"></div>
     </div>
   </div>
 
-  <button id="saveBtn" style="width: 100%;">保存设置</button>
+  <button id="saveBtn" class="primary" style="width: 100%;">保存设置</button>
   <span id="saveStatus"></span>
 
   <script src="popup.js"></script>

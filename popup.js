@@ -71,6 +71,9 @@ function renderModels() {
     const item = document.createElement('div');
     item.className = `model-item ${model.enabled ? 'active' : ''}`;
 
+    const btnText = model.enabled ? '禁用' : '启用';
+    const btnClass = model.enabled ? 'danger' : 'primary';
+
     item.innerHTML = `
       <div class="model-header">
         <span class="model-name">${model.name}</span>
@@ -78,19 +81,34 @@ function renderModels() {
       </div>
       <div class="model-info">${model.type} · ${model.modelId || '未设置模型'}</div>
       <div class="model-actions">
-        <button class="small ${model.enabled ? 'danger' : ''}" onclick="toggleModel(${index})">
-          ${model.enabled ? '禁用' : '启用'}
-        </button>
-        <button class="small secondary" onclick="editModel(${index})">编辑</button>
-        <button class="small danger" onclick="deleteModel(${index})">删除</button>
+        <button class="small ${btnClass}" data-action="toggle" data-index="${index}">${btnText}</button>
+        <button class="small secondary" data-action="edit" data-index="${index}">编辑</button>
+        <button class="small danger" data-action="delete" data-index="${index}">删除</button>
       </div>
     `;
     container.appendChild(item);
   });
+
+  // 绑定按钮事件
+  container.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      const index = parseInt(btn.dataset.index);
+
+      if (action === 'toggle') {
+        toggleModel(index);
+      } else if (action === 'edit') {
+        editModel(index);
+      } else if (action === 'delete') {
+        deleteModel(index);
+      }
+    });
+  });
 }
 
 // 切换模型启用状态
-window.toggleModel = function(index) {
+function toggleModel(index) {
   const model = currentModels[index];
   if (model.enabled) {
     // 如果已经启用，则禁用
@@ -102,15 +120,30 @@ window.toggleModel = function(index) {
   }
   renderModels();
   saveSettingsSilent();
-};
+}
 
-// 启用模型（点击整个卡片时）
-window.enableModel = function(index) {
-  currentModels.forEach(m => m.enabled = false);
-  currentModels[index].enabled = true;
-  renderModels();
-  saveSettingsSilent();
-};
+// 编辑模型
+function editModel(index) {
+  const model = currentModels[index];
+  document.getElementById('formTitle').textContent = '编辑模型';
+  document.getElementById('editModelIndex').value = index;
+  document.getElementById('modelName').value = model.name;
+  document.getElementById('modelType').value = model.type;
+  document.getElementById('apiUrl').value = model.apiUrl;
+  document.getElementById('apiKey').value = '';
+  document.getElementById('modelId').value = model.modelId;
+  document.getElementById('modelForm').style.display = 'block';
+  document.getElementById('addModelBtn').style.display = 'none';
+}
+
+// 删除模型
+function deleteModel(index) {
+  if (confirm('确定要删除这个模型吗？')) {
+    currentModels.splice(index, 1);
+    renderModels();
+    saveSettingsSilent();
+  }
+}
 
 // 显示添加表单
 function showAddModelForm() {
@@ -125,19 +158,11 @@ function showAddModelForm() {
   document.getElementById('addModelBtn').style.display = 'none';
 }
 
-// 编辑模型
-window.editModel = function(index) {
-  const model = currentModels[index];
-  document.getElementById('formTitle').textContent = '编辑模型';
-  document.getElementById('editModelIndex').value = index;
-  document.getElementById('modelName').value = model.name;
-  document.getElementById('modelType').value = model.type;
-  document.getElementById('apiUrl').value = model.apiUrl;
-  document.getElementById('apiKey').value = '';
-  document.getElementById('modelId').value = model.modelId;
-  document.getElementById('modelForm').style.display = 'block';
-  document.getElementById('addModelBtn').style.display = 'none';
-};
+// 隐藏表单
+function hideModelForm() {
+  document.getElementById('modelForm').style.display = 'none';
+  document.getElementById('addModelBtn').style.display = 'block';
+}
 
 // 保存模型
 function saveModel() {
@@ -177,21 +202,6 @@ function saveModel() {
   renderModels();
   saveSettingsSilent();
 }
-
-// 隐藏表单
-function hideModelForm() {
-  document.getElementById('modelForm').style.display = 'none';
-  document.getElementById('addModelBtn').style.display = 'block';
-}
-
-// 删除模型
-window.deleteModel = function(index) {
-  if (confirm('确定要删除这个模型吗？')) {
-    currentModels.splice(index, 1);
-    renderModels();
-    saveSettingsSilent();
-  }
-};
 
 // 保存设置
 function saveSettings() {
@@ -239,20 +249,27 @@ function addExcludedSite() {
   });
 }
 
-window.removeExcludedSite = function(site) {
+function removeExcludedSite(site) {
   chrome.storage.local.get(['excludedSites'], (result) => {
     const sites = (result.excludedSites || []).filter(s => s !== site);
     chrome.storage.local.set({ excludedSites: sites }, () => {
       renderExcludedSites(sites);
     });
   });
-};
+}
 
 function renderExcludedSites(sites) {
   const container = document.getElementById('excludedSites');
   container.innerHTML = sites.map(site =>
-    `<span class="site-tag">${site}<span onclick="removeExcludedSite('${site}')">×</span></span>`
+    `<span class="site-tag">${site}<span class="remove" data-site="${site}">×</span></span>`
   ).join('');
+
+  // 绑定删除事件
+  container.querySelectorAll('.remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      removeExcludedSite(btn.dataset.site);
+    });
+  });
 }
 
 function showStatus(message) {
