@@ -160,6 +160,8 @@ async function callTranslationAPI(model, text, mode) {
       return await callZhipu(model, prompt);
     case 'anthropic':
       return await callAnthropic(model, prompt);
+    case 'minimax':
+      return await callMinimax(model, prompt);
     case 'custom':
     default:
       return await callCustomAPI(model, prompt);
@@ -220,6 +222,33 @@ async function callZhipu(model, prompt) {
   if (!response.ok) {
     const errorText = await response.text();
     Logger.error('智谱API请求失败', { status: response.status, error: errorText });
+    throw new Error(`API 请求失败: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+// MiniMax API 调用
+async function callMinimax(model, prompt) {
+  const response = await fetch(model.apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${model.apiKey}`
+    },
+    body: JSON.stringify({
+      model: model.modelId,
+      messages: [
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 4000
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    Logger.error('MiniMax API请求失败', { status: response.status, error: errorText });
     throw new Error(`API 请求失败: ${response.status}`);
   }
 
@@ -341,6 +370,8 @@ async function translateSelectedText(tabId, text) {
       return await callZhipu(model, prompt);
     case 'anthropic':
       return await callAnthropic(model, prompt);
+    case 'minimax':
+      return await callMinimax(model, prompt);
     case 'custom':
     default:
       return await callCustomAPI(model, prompt);

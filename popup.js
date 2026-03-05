@@ -11,7 +11,7 @@ const DEFAULT_MODELS = [
     type: 'openai',
     apiUrl: 'https://api.openai.com/v1/chat/completions',
     apiKey: '',
-    modelId: 'gpt-4',
+    modelId: 'gpt-4o',
     enabled: false
   },
   {
@@ -21,6 +21,15 @@ const DEFAULT_MODELS = [
     apiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
     apiKey: '',
     modelId: 'glm-4',
+    enabled: false
+  },
+  {
+    id: 'default-minimax',
+    name: 'MiniMax',
+    type: 'minimax',
+    apiUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
+    apiKey: '',
+    modelId: 'abab6.5s-chat',
     enabled: false
   }
 ];
