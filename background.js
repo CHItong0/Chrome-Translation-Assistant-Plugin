@@ -31,6 +31,27 @@ const Logger = {
   async clear() {
     this.logs = [];
     await chrome.storage.local.set({ translationLogs: [] });
+  },
+
+  // 保存日志到文件（下载）
+  async saveToFile() {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `translation_log_${timestamp}.json`;
+    const content = JSON.stringify(this.logs, null, 2);
+
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    chrome.downloads.download({
+      url: url,
+      filename: filename,
+      saveAs: false,
+      conflictAction: 'overwrite'
+    }, (downloadId) => {
+      if (chrome.runtime.lastError) {
+        console.error('保存日志失败:', chrome.runtime.lastError);
+      }
+    });
   }
 };
 
@@ -107,6 +128,9 @@ async function translatePage(tabId, mode) {
     const translated = await callTranslationAPI(model, text, mode);
     Logger.info('翻译成功', { resultLength: translated.length });
 
+    // 保存日志到文件
+    await Logger.saveToFile();
+
     // 发送翻译结果到 content script
     chrome.tabs.sendMessage(tabId, {
       type: 'translated',
@@ -115,6 +139,8 @@ async function translatePage(tabId, mode) {
     });
   } catch (error) {
     Logger.error('翻译失败', { error: error.message, stack: error.stack });
+    // 保存日志到文件
+    await Logger.saveToFile();
     chrome.tabs.sendMessage(tabId, { type: 'error', message: error.message });
   }
 }
