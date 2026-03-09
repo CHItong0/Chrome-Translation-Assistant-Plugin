@@ -19,16 +19,16 @@ const DEFAULT_MODELS = [
     name: '智谱GLM',
     type: 'zhipu',
     apiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-    apiKey: '5e35e11c3e234a1bbc180409b2610873.U8KLXkXpGNJ44WVg',
+    apiKey: '',
     modelId: 'glm-4',
-    enabled: true
+    enabled: false
   },
   {
     id: 'default-minimax',
     name: 'MiniMax',
     type: 'minimax',
     apiUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
-    apiKey: 'sk-QuFBChLmV5f6LzNuT0w-Dk-QVC4pfC3GI-mHehX74CGfi79F3QtPvjsUuPnHWhIGn4YBPHa3rV2vKDP0vs8D_MRgNRRDVWT7DmCPn_xxiTcnVgVisj0L9Dw',
+    apiKey: '',
     modelId: 'abab6.5s-chat',
     enabled: false
   }

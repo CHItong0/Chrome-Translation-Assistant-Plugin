@@ -58,6 +58,12 @@ const Logger = {
 // 创建右键菜单
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
+    id: 'translateSelection',
+    title: '翻译选中文字',
+    contexts: ['selection']
+  });
+
+  chrome.contextMenus.create({
     id: 'translatePageTranslatedOnly',
     title: '翻译整页（仅译文）',
     contexts: ['page']
@@ -74,7 +80,9 @@ chrome.runtime.onInstalled.addListener(() => {
 
 // 处理右键菜单点击
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'translatePageTranslatedOnly') {
+  if (info.menuItemId === 'translateSelection') {
+    translateSelectionText(tab.id, info.selectionText);
+  } else if (info.menuItemId === 'translatePageTranslatedOnly') {
     translatePage(tab.id, 'translated_only');
   } else if (info.menuItemId === 'translatePageParallel') {
     translatePage(tab.id, 'parallel');
@@ -109,14 +117,49 @@ async function translatePage(tabId, mode) {
 
   Logger.info('使用模型', { name: model.name, type: model.type, apiUrl: model.apiUrl });
 
-  // 获取页面内容
+  // 获取页面文本节点（按页面顺序）
   const results = await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => document.body.innerText
+    func: () => {
+      const textTags = ['p', 'div', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'article', 'section', 'main', 'blockquote'];
+      const selector = textTags.join(',');
+      // querySelectorAll 已按文档顺序返回
+      const elements = Array.from(document.querySelectorAll(selector));
+
+      const nodes = [];
+      const seen = new Set();
+
+      for (const el of elements) {
+        if (el.offsetParent !== null && !seen.has(el)) {
+          const text = el.textContent.trim();
+          if (text.length > 0) {
+            // 检查是否已被父元素处理过
+            let parentProcessed = false;
+            let parent = el.parentElement;
+            while (parent) {
+              if (seen.has(parent)) {
+                parentProcessed = true;
+                break;
+              }
+              parent = parent.parentElement;
+            }
+            if (!parentProcessed) {
+              // 返回索引和文本，用于在 content.js 中匹配对应元素
+              nodes.push({
+                index: nodes.length,
+                text: text
+              });
+              seen.add(el);
+            }
+          }
+        }
+      }
+      return nodes;
+    }
   });
 
-  const text = results[0].result;
-  if (!text || text.trim().length < 10) {
+  const texts = results[0].result;
+  if (!texts || texts.length === 0) {
     Logger.error('页面内容为空');
     chrome.tabs.sendMessage(tabId, { type: 'error', message: '页面内容为空或无法提取' });
     return;
@@ -124,16 +167,22 @@ async function translatePage(tabId, mode) {
 
   // 调用 API 翻译
   try {
-    Logger.info('调用API翻译', { textLength: text.length });
-    const translated = await callTranslationAPI(model, text, mode);
-    Logger.info('翻译成功', { resultLength: translated.length });
+    Logger.info('调用API翻译', { textCount: texts.length });
+    // 只提取文本部分进行翻译
+    const textOnly = texts.map(t => t.text);
+    const translated = await callTranslationAPI(model, textOnly, mode);
+    Logger.info('翻译成功', { resultCount: translated.length });
 
-    // 保存日志到文件
-    
+    // 保存日志到 file
+
+    // 创建索引映射
+    const nodeIndexMap = texts.map(t => t.index);
+
     // 发送翻译结果到 content script
     chrome.tabs.sendMessage(tabId, {
       type: 'translated',
-      translatedText: translated,
+      translatedSegments: translated,
+      nodeIndexMap: nodeIndexMap,
       mode: mode
     });
   } catch (error) {
@@ -144,32 +193,50 @@ async function translatePage(tabId, mode) {
 }
 
 // 根据模型类型调用不同的 API
-async function callTranslationAPI(model, text, mode) {
-  const prompt = mode === 'translated_only'
-    ? `请将以下英文翻译成中文，只返回翻译结果，不要有任何额外内容:\n\n${text}`
-    : `请将以下英文翻译成中文。保持原文和译文交替显示的格式，每段原文后面跟对应译文。用分隔线区分不同段落:\n\n${text}`;
+async function callTranslationAPI(model, texts, mode) {
+  // texts 是字符串数组，用分隔符连接
+  const text = texts.join('\n\n---\n\n');
 
-  Logger.info('准备调用API', { type: model.type, modelId: model.modelId });
+  const prompt = mode === 'translated_only'
+    ? `请将以下英文翻译成中文。只返回翻译结果，每段用换行分隔。保持段落的一一对应关系:\n\n${text}`
+    : `请将以下英文翻译成中文。只返回翻译结果，每段用换行分隔。保持段落的一一对应关系:\n\n${text}`;
+
+  Logger.info('准备调用API', {
+    type: model.type,
+    modelId: model.modelId,
+    apiUrl: model.apiUrl,
+    hasApiKey: !!model.apiKey,
+    apiKeyPrefix: model.apiKey ? model.apiKey.substring(0, 10) : 'none'
+  });
   Logger.info('进入switch', { type: model.type });
 
+  let result;
   switch (model.type) {
     case 'openai':
-      Logger.info('选择openai');
-      return await callOpenAI(model, prompt);
+      Logger.info('选择openai, 调用callOpenAI');
+      result = await callOpenAI(model, prompt);
+      break;
     case 'zhipu':
-      Logger.info('选择zhipu');
-      return await callZhipu(model, prompt);
+      Logger.info('选择zhipu, 调用callZhipu');
+      result = await callZhipu(model, prompt);
+      break;
     case 'anthropic':
-      Logger.info('选择anthropic');
-      return await callAnthropic(model, prompt);
+      Logger.info('选择anthropic, 调用callAnthropic');
+      result = await callAnthropic(model, prompt);
+      break;
     case 'minimax':
-      Logger.info('选择minimax');
-      return await callMinimax(model, prompt);
+      Logger.info('选择minimax, 调用callMinimax');
+      result = await callMinimax(model, prompt);
+      break;
     case 'custom':
     default:
-      Logger.info('选择custom');
-      return await callCustomAPI(model, prompt);
+      Logger.info('选择custom, 调用callCustomAPI');
+      result = await callCustomAPI(model, prompt);
   }
+
+  // 分割返回结果为数组
+  const segments = result.split('\n\n---\n\n').map(s => s.trim()).filter(s => s.length > 0);
+  return segments;
 }
 
 // OpenAI API 调用
@@ -208,7 +275,7 @@ async function callOpenAI(model, prompt) {
 
 // 智谱 API 调用
 async function callZhipu(model, prompt) {
-  Logger.info('智谱API请求', { url: model.apiUrl, model: model.modelId });
+  Logger.info('智谱API请求', { url: model.apiUrl, model: model.modelId, apiKey: model.apiKey ? model.apiKey.substring(0, 20) + '...' : 'none' });
 
   const response = await fetch(model.apiUrl, {
     method: 'POST',
@@ -353,6 +420,58 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
+// 翻译选中文字（通过右键菜单）
+async function translateSelectionText(tabId, text) {
+  if (!text || text.trim().length === 0) {
+    return;
+  }
+
+  const model = await getEnabledModel();
+
+  if (!model) {
+    chrome.tabs.sendMessage(tabId, { type: 'error', message: '请先在插件设置中启用一个 AI 模型' });
+    return;
+  }
+
+  if (!model.apiKey) {
+    chrome.tabs.sendMessage(tabId, { type: 'error', message: '请先配置 API Key' });
+    return;
+  }
+
+  Logger.info('翻译选中文字', { model: model.name, text });
+
+  const prompt = `翻译以下内容，只返回翻译结果，不要多余内容：\n\n${text}`;
+
+  try {
+    let result;
+    switch (model.type) {
+      case 'openai':
+        result = await callOpenAI(model, prompt);
+        break;
+      case 'zhipu':
+        result = await callZhipu(model, prompt);
+        break;
+      case 'anthropic':
+        result = await callAnthropic(model, prompt);
+        break;
+      case 'minimax':
+        result = await callMinimax(model, prompt);
+        break;
+      default:
+        result = await callCustomAPI(model, prompt);
+    }
+
+    chrome.tabs.sendMessage(tabId, {
+      type: 'selectionTranslated',
+      text: text,
+      translation: result
+    });
+  } catch (error) {
+    Logger.error('翻译选中文字失败', { error: error.message });
+    chrome.tabs.sendMessage(tabId, { type: 'error', message: error.message });
+  }
+}
+
 // 翻译选中文本
 async function translateSelectedText(tabId, text) {
   const model = await getEnabledModel();
@@ -367,7 +486,7 @@ async function translateSelectedText(tabId, text) {
 
   Logger.info('翻译选中文本', { model: model.name, text });
 
-  const prompt = `请翻译以下内容为中文，给出翻译和音标（如果有）:\n\n${text}`;
+  const prompt = `翻译以下单词，只返回翻译结果和音标（如果有），不要多余内容。格式：翻译 / 音标\n\n${text}`;
 
   // 根据不同模型类型调用
   switch (model.type) {

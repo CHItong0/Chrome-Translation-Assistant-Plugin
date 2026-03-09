@@ -1,0 +1,11 @@
+# 忽略 Claude Code 相关目录
+.claude/
+.omc/
+
+# 忽略系统文件
+.DS_Store
+Thumbs.db
+
+# 忽略日志文件
+*.log
+logs.html
