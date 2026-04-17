@@ -64,3 +64,17 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
+.ai-original-text {
+  display: inline;
+}
+
+.ai-translated-text {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: rgba(76, 175, 80, 0.1);
+  border-left: 3px solid #4CAF50;
+  color: #2E7D32;
+  font-size: 0.9em;
+}

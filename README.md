@@ -47,20 +47,39 @@
 ### 整页翻译
 
 1. 点击浏览器工具栏中的扩展图标
-2. 点击「翻译当前页面」按钮
-3. 页面内容将被翻译并以双语对照形式显示
+2. 选择默认整页翻译模式
+3. 点击「翻译当前页面」按钮，或使用右键菜单中的整页翻译项
+4. 页面内容将被翻译并以双语对照形式显示
 
 ## 项目结构
 
 ```
-├── manifest.json      # 扩展程序配置文件
-├── background.js      # 后台服务 worker
-├── content.js         # 内容脚本
-├── popup.html         # 扩展弹出窗口
-├── popup.js           # 弹出窗口逻辑
-├── styles.css         # 样式文件
-└── icons/             # 扩展图标
+├── manifest.json              # 扩展程序配置文件
+├── background.js              # 后台服务 worker 入口
+├── background/                # 后台日志与翻译 API 模块
+├── content.js                 # 内容脚本入口
+├── content/                   # 页面提取与弹窗显示模块
+├── shared/                    # 共享常量
+├── popup.html                 # 扩展弹出窗口
+├── popup.css                  # 弹出窗口样式
+├── popup.js                   # 弹出窗口逻辑
+├── styles.css                 # 页面注入样式
+├── scripts/extension-smoke-test.mjs  # Edge smoke test
+└── icons/                     # 扩展图标
 ```
+
+## 验证
+
+- 静态检查：
+  ```bash
+  node --check background.js
+  node --check content.js
+  node --check popup.js
+  ```
+- 端到端 smoke test（需提供已配置好 API Key 的测试配置 JSON）：
+  ```bash
+  AI_TRANSLATOR_TEST_CONFIG_JSON='...' node scripts/extension-smoke-test.mjs
+  ```
 
 ## 技术栈
 

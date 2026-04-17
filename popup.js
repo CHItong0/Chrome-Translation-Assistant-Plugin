@@ -1,307 +1,194 @@
-document.addEventListener('DOMContentLoaded', () => {
-  loadSettings();
-  setupEventListeners();
-});
+const { MESSAGE_TYPES, STORAGE_KEYS } = globalThis.AI_TRANSLATOR_SHARED;
 
-// 默认模型
-const DEFAULT_MODELS = [
-  {
-    id: 'default-chatgpt',
-    name: 'ChatGPT',
-    type: 'openai',
-    apiUrl: 'https://api.openai.com/v1/chat/completions',
-    apiKey: '',
-    modelId: 'gpt-4o',
-    enabled: false
-  },
-  {
-    id: 'default-zhipu',
-    name: '智谱GLM',
-    type: 'zhipu',
-    apiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-    apiKey: '',
-    modelId: 'glm-4',
-    enabled: false
-  },
-  {
-    id: 'default-minimax',
-    name: 'MiniMax',
-    type: 'minimax',
-    apiUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
-    apiKey: '',
-    modelId: 'abab6.5s-chat',
-    enabled: false
-  }
-];
+const MODE_LABELS = {
+  translated_only: '仅显示译文',
+  parallel: '分段对照'
+};
 
 let currentModels = [];
+let statusTimer = null;
 
-function loadSettings() {
-  chrome.storage.local.get(['aiModels', 'defaultMode', 'excludedSites'], (result) => {
-    if (result.aiModels && result.aiModels.length > 0) {
-      currentModels = result.aiModels;
-    } else {
-      currentModels = JSON.parse(JSON.stringify(DEFAULT_MODELS));
-    }
+document.addEventListener('DOMContentLoaded', () => {
+  setupEventListeners();
+  void loadSettings();
+});
 
-    document.getElementById('defaultMode').value = result.defaultMode || 'translated_only';
-    renderModels();
-    renderExcludedSites(result.excludedSites || []);
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
+}
+
+function storageGet(keys) {
+  return new Promise(resolve => chrome.storage.local.get(keys, resolve));
+}
+
+function storageSet(value) {
+  return new Promise(resolve => chrome.storage.local.set(value, resolve));
+}
+
+function queryTabs(queryInfo) {
+  return new Promise(resolve => chrome.tabs.query(queryInfo, resolve));
+}
+
+function sendRuntimeMessage(message) {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage(message, response => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+
+      resolve(response);
+    });
   });
+}
+
+function getActiveModel() {
+  return currentModels.find(model => model.enabled) || null;
+}
+
+async function loadSettings() {
+  const result = await storageGet([
+    STORAGE_KEYS.MODELS,
+    STORAGE_KEYS.DEFAULT_MODE
+  ]);
+
+  currentModels = Array.isArray(result[STORAGE_KEYS.MODELS]) ? result[STORAGE_KEYS.MODELS] : [];
+  document.getElementById('defaultMode').value = result[STORAGE_KEYS.DEFAULT_MODE] || 'translated_only';
+  renderModelSelect();
+  updateSummary();
 }
 
 function setupEventListeners() {
-  // Tab 切换
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      tab.classList.add('active');
-      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
-    });
-  });
-
-  document.getElementById('saveBtn').addEventListener('click', saveSettings);
-  document.getElementById('viewLogsBtn').addEventListener('click', viewLogs);
-  document.getElementById('addSiteBtn').addEventListener('click', addExcludedSite);
-  document.getElementById('addModelBtn').addEventListener('click', showAddModelForm);
-  document.getElementById('saveModelBtn').addEventListener('click', saveModel);
-  document.getElementById('cancelModelBtn').addEventListener('click', hideModelForm);
-  document.getElementById('newSite').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') addExcludedSite();
-  });
+  document.getElementById('activeModelSelect').addEventListener('change', () => void setActiveModel());
+  document.getElementById('defaultMode').addEventListener('change', () => void saveDefaultMode());
+  document.getElementById('translatePageBtn').addEventListener('click', () => void translateCurrentPage());
+  document.getElementById('openSettingsBtn').addEventListener('click', openOptionsPage);
+  document.getElementById('viewLogsBtn').addEventListener('click', () => void toggleLogViewer());
 }
 
-// 渲染模型列表
-function renderModels() {
-  const container = document.getElementById('modelList');
-  container.innerHTML = '';
-
-  currentModels.forEach((model, index) => {
-    const item = document.createElement('div');
-    item.className = `model-item ${model.enabled ? 'active' : ''}`;
-
-    const btnText = model.enabled ? '禁用' : '启用';
-    const btnClass = model.enabled ? 'danger' : 'primary';
-
-    item.innerHTML = `
-      <div class="model-header">
-        <span class="model-name">${model.name}</span>
-        ${model.enabled ? '<span class="model-badge">已启用</span>' : ''}
-      </div>
-      <div class="model-info">${model.type} · ${model.modelId || '未设置模型'}</div>
-      <div class="model-actions">
-        <button class="small ${btnClass}" data-action="toggle" data-index="${index}">${btnText}</button>
-        <button class="small secondary" data-action="edit" data-index="${index}">编辑</button>
-        <button class="small danger" data-action="delete" data-index="${index}">删除</button>
-      </div>
-    `;
-    container.appendChild(item);
-  });
-
-  // 绑定按钮事件
-  container.querySelectorAll('button').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const action = btn.dataset.action;
-      const index = parseInt(btn.dataset.index);
-
-      if (action === 'toggle') {
-        toggleModel(index);
-      } else if (action === 'edit') {
-        editModel(index);
-      } else if (action === 'delete') {
-        deleteModel(index);
-      }
-    });
-  });
-}
-
-// 切换模型启用状态
-function toggleModel(index) {
-  const model = currentModels[index];
-  if (model.enabled) {
-    // 如果已经启用，则禁用
-    model.enabled = false;
-  } else {
-    // 如果未启用，先禁用其他所有模型，再启用当前模型
-    currentModels.forEach(m => m.enabled = false);
-    model.enabled = true;
-  }
-  renderModels();
-  saveSettingsSilent();
-}
-
-// 编辑模型
-function editModel(index) {
-  const model = currentModels[index];
-  document.getElementById('formTitle').textContent = '编辑模型';
-  document.getElementById('editModelIndex').value = index;
-  document.getElementById('modelName').value = model.name;
-  document.getElementById('modelType').value = model.type;
-  document.getElementById('apiUrl').value = model.apiUrl;
-  document.getElementById('apiKey').value = '';
-  document.getElementById('modelId').value = model.modelId;
-  document.getElementById('modelForm').style.display = 'block';
-  document.getElementById('addModelBtn').style.display = 'none';
-}
-
-// 删除模型
-function deleteModel(index) {
-  if (confirm('确定要删除这个模型吗？')) {
-    currentModels.splice(index, 1);
-    renderModels();
-    saveSettingsSilent();
-  }
-}
-
-// 显示添加表单
-function showAddModelForm() {
-  document.getElementById('formTitle').textContent = '添加新模型';
-  document.getElementById('editModelIndex').value = '';
-  document.getElementById('modelName').value = '';
-  document.getElementById('modelType').value = '';
-  document.getElementById('apiUrl').value = '';
-  document.getElementById('apiKey').value = '';
-  document.getElementById('modelId').value = '';
-  document.getElementById('modelForm').style.display = 'block';
-  document.getElementById('addModelBtn').style.display = 'none';
-}
-
-// 隐藏表单
-function hideModelForm() {
-  document.getElementById('modelForm').style.display = 'none';
-  document.getElementById('addModelBtn').style.display = 'block';
-}
-
-// 保存模型
-function saveModel() {
-  const index = document.getElementById('editModelIndex').value;
-  const name = document.getElementById('modelName').value.trim();
-  const type = document.getElementById('modelType').value.trim() || 'custom';
-  const apiUrl = document.getElementById('apiUrl').value.trim();
-  const apiKey = document.getElementById('apiKey').value.trim();
-  const modelId = document.getElementById('modelId').value.trim();
-
-  if (!name || !apiUrl) {
-    alert('请填写模型名称和 API 端点');
+function renderModelSelect() {
+  const select = document.getElementById('activeModelSelect');
+  if (currentModels.length === 0) {
+    select.innerHTML = '<option value="">暂无可用模型，请先进入页面配置添加</option>';
+    select.disabled = true;
     return;
   }
 
-  if (index !== '') {
-    // 编辑
-    currentModels[index].name = name;
-    currentModels[index].type = type;
-    currentModels[index].apiUrl = apiUrl;
-    if (apiKey) currentModels[index].apiKey = apiKey;
-    currentModels[index].modelId = modelId;
+  const activeModel = getActiveModel();
+  select.innerHTML = currentModels.map(model => `
+    <option value="${escapeHtml(model.id)}" ${activeModel?.id === model.id ? 'selected' : ''}>
+      ${escapeHtml(model.name)} · ${escapeHtml(model.modelId || model.type)}
+    </option>
+  `).join('');
+  select.disabled = false;
+}
+
+async function setActiveModel() {
+  const selectedId = document.getElementById('activeModelSelect').value;
+  currentModels = currentModels.map(model => ({
+    ...model,
+    enabled: model.id === selectedId
+  }));
+  await storageSet({ [STORAGE_KEYS.MODELS]: currentModels });
+  updateSummary();
+  showStatus('当前模型已更新');
+}
+
+async function saveDefaultMode() {
+  const mode = document.getElementById('defaultMode').value;
+  await storageSet({ [STORAGE_KEYS.DEFAULT_MODE]: mode });
+  updateSummary();
+  showStatus('默认整页翻译模式已更新');
+}
+
+function updateSummary() {
+  const activeModel = getActiveModel();
+  const translateButton = document.getElementById('translatePageBtn');
+  const activeModelBadge = document.getElementById('activeModelBadge');
+  const modeBadge = document.getElementById('modeBadge');
+  const quickHint = document.getElementById('quickHint');
+  const mode = document.getElementById('defaultMode').value;
+
+  modeBadge.textContent = `模式：${MODE_LABELS[mode] || '未设置'}`;
+
+  if (activeModel) {
+    activeModelBadge.textContent = `模型：${activeModel.name}`;
+    translateButton.disabled = false;
+    quickHint.textContent = '详细模型配置、站点规则和日志开关请到页面配置中完成。';
   } else {
-    // 添加
-    currentModels.push({
-      id: 'model-' + Date.now(),
-      name: name,
-      type: type,
-      apiUrl: apiUrl,
-      apiKey: apiKey,
-      modelId: modelId,
-      enabled: false
-    });
+    activeModelBadge.textContent = '未启用模型';
+    translateButton.disabled = true;
+    quickHint.textContent = '当前没有启用模型，请先进入页面配置启用一个模型。';
   }
-
-  hideModelForm();
-  renderModels();
-  saveSettingsSilent();
-}
-
-// 保存设置
-function saveSettings() {
-  const settings = {
-    aiModels: currentModels,
-    defaultMode: document.getElementById('defaultMode').value
-  };
-
-  chrome.storage.local.get(['excludedSites'], (result) => {
-    settings.excludedSites = result.excludedSites || [];
-    chrome.storage.local.set(settings, () => {
-      showStatus('保存成功！');
-      setTimeout(() => showStatus(''), 2000);
-    });
-  });
-}
-
-// 静默保存
-function saveSettingsSilent() {
-  chrome.storage.local.get(['excludedSites'], (result) => {
-    const settings = {
-      aiModels: currentModels,
-      defaultMode: document.getElementById('defaultMode').value,
-      excludedSites: result.excludedSites || []
-    };
-    chrome.storage.local.set(settings);
-  });
-}
-
-// 排除网站
-function addExcludedSite() {
-  const input = document.getElementById('newSite');
-  const site = input.value.trim().toLowerCase();
-  if (!site) return;
-
-  chrome.storage.local.get(['excludedSites'], (result) => {
-    const sites = result.excludedSites || [];
-    if (!sites.includes(site)) {
-      sites.push(site);
-      chrome.storage.local.set({ excludedSites: sites }, () => {
-        renderExcludedSites(sites);
-        input.value = '';
-      });
-    }
-  });
-}
-
-function removeExcludedSite(site) {
-  chrome.storage.local.get(['excludedSites'], (result) => {
-    const sites = (result.excludedSites || []).filter(s => s !== site);
-    chrome.storage.local.set({ excludedSites: sites }, () => {
-      renderExcludedSites(sites);
-    });
-  });
-}
-
-function renderExcludedSites(sites) {
-  const container = document.getElementById('excludedSites');
-  container.innerHTML = sites.map(site =>
-    `<span class="site-tag">${site}<span class="remove" data-site="${site}">×</span></span>`
-  ).join('');
-
-  // 绑定删除事件
-  container.querySelectorAll('.remove').forEach(btn => {
-    btn.addEventListener('click', () => {
-      removeExcludedSite(btn.dataset.site);
-    });
-  });
 }
 
 function showStatus(message) {
-  document.getElementById('saveStatus').textContent = message;
+  const statusNode = document.getElementById('saveStatus');
+  statusNode.textContent = message;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    statusNode.textContent = '';
+  }, 2200);
 }
 
-function viewLogs() {
-  chrome.storage.local.get(['translationLogs'], (result) => {
-    const logs = result.translationLogs || [];
-    const viewer = document.getElementById('logViewer');
-    if (logs.length === 0) {
-      viewer.innerHTML = '<div style="color:#666;">暂无日志</div>';
+async function translateCurrentPage() {
+  const [activeTab] = await queryTabs({ active: true, currentWindow: true });
+  if (!activeTab || activeTab.id === undefined) {
+    showStatus('未找到当前标签页');
+    return;
+  }
+
+  try {
+    const response = await sendRuntimeMessage({
+      type: MESSAGE_TYPES.TRANSLATE_PAGE_REQUESTED,
+      tabId: activeTab.id,
+      mode: document.getElementById('defaultMode').value
+    });
+
+    if (response?.success) {
+      const translatedCount = typeof response.translatedCount === 'number' ? `，共 ${response.translatedCount} 段` : '';
+      showStatus(`已触发翻译${translatedCount}`);
     } else {
-      viewer.innerHTML = logs.map(log =>
-        `<div style="margin-bottom:8px; padding:4px; background:#fff; border-radius:4px;">
-          <span style="color:#888;">${log.time}</span>
-          <span style="color:${log.level==='ERROR'?'red':log.level==='WARN'?'orange':'green'}; font-weight:bold;">[${log.level}]</span>
-          <span>${log.message}</span>
-          ${log.data ? `<div style="color:#666; margin-top:2px;">${JSON.stringify(log.data)}</div>` : ''}
-        </div>`
-      ).join('');
+      showStatus(response?.error || '翻译请求失败');
     }
-    viewer.style.display = viewer.style.display === 'none' ? 'block' : 'none';
-  });
+  } catch {
+    showStatus('翻译请求发送失败');
+  }
+}
+
+function openOptionsPage() {
+  chrome.runtime.openOptionsPage();
+}
+
+async function toggleLogViewer() {
+  const result = await storageGet([STORAGE_KEYS.LOGS]);
+  const logs = result[STORAGE_KEYS.LOGS] || [];
+  const viewer = document.getElementById('logViewer');
+  const button = document.getElementById('viewLogsBtn');
+
+  if (logs.length === 0) {
+    viewer.innerHTML = '<div style="color:#b7c5bb;">暂无日志</div>';
+  } else {
+    viewer.innerHTML = logs.map(log => {
+      const levelClass = log.level === 'ERROR' ? 'error' : log.level === 'WARN' ? 'warn' : 'info';
+      return `
+        <div class="log-entry">
+          <span class="log-time">${escapeHtml(log.time)}</span>
+          <span class="log-level ${levelClass}">[${escapeHtml(log.level)}]</span>
+          <span>${escapeHtml(log.message)}</span>
+          ${log.data ? `<div class="log-data">${escapeHtml(JSON.stringify(log.data, null, 2))}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  const shouldOpen = viewer.style.display === 'none' || viewer.style.display === '';
+  viewer.style.display = shouldOpen ? 'block' : 'none';
+  button.textContent = shouldOpen ? '收起日志' : '日志';
 }

@@ -7,8 +7,7 @@
     "storage",
     "contextMenus",
     "activeTab",
-    "scripting",
-    "downloads"
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -24,10 +23,19 @@
   "background": {
     "service_worker": "background.js"
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "js": [
+        "shared/constants.js",
+        "content/page-translator.js",
+        "content/selection-popup.js",
+        "content.js"
+      ],
       "css": ["styles.css"]
     }
   ],

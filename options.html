@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 翻译助手 - 页面配置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="settings-shell">
+    <header class="settings-header">
+      <div>
+        <div class="settings-eyebrow">Page Configuration</div>
+        <h1>AI 翻译助手页面配置</h1>
+        <p class="settings-subtitle">这里处理详细模型配置、站点规则和调试开关。Popup 只保留基础操作。</p>
+      </div>
+    </header>
+
+    <main class="settings-grid">
+      <section class="settings-panel">
+        <div class="panel-head">
+          <div>
+            <h2>模型管理</h2>
+            <p class="panel-desc">新增、编辑和删除模型。只允许一个模型处于启用状态。</p>
+          </div>
+          <button id="addModelBtn" class="secondary" type="button">添加模型</button>
+        </div>
+
+        <div id="modelForm" class="model-form" style="display: none;">
+          <h3 id="formTitle">添加新模型</h3>
+          <p id="formMeta" class="form-meta">填写模型连接信息，保存后会立即写入本地配置。</p>
+          <label class="field">
+            <span class="field-label">模型名称</span>
+            <input type="text" id="modelName" placeholder="如：ChatGPT">
+          </label>
+          <label class="field">
+            <span class="field-label">模型类型</span>
+            <input type="text" id="modelType" placeholder="如：openai / zhipu / anthropic / custom">
+          </label>
+          <label class="field">
+            <span class="field-label">API 端点</span>
+            <input type="text" id="apiUrl" placeholder="https://...">
+          </label>
+          <label class="field">
+            <span class="field-label">API Key</span>
+            <input type="password" id="apiKey" placeholder="修改时留空不更新">
+          </label>
+          <label class="field">
+            <span class="field-label">模型 ID</span>
+            <input type="text" id="modelId" placeholder="如：gpt-4o">
+          </label>
+          <div class="form-actions">
+            <button id="saveModelBtn" class="primary" type="button">保存模型</button>
+            <button id="cancelModelBtn" class="secondary" type="button">取消</button>
+          </div>
+        </div>
+
+        <div id="modelList" class="model-list"></div>
+      </section>
+
+      <section class="settings-panel">
+        <div class="panel-head">
+          <div>
+            <h2>页面规则</h2>
+            <p class="panel-desc">控制默认模式、排除网站和调试日志。</p>
+          </div>
+          <button id="viewLogsBtn" class="ghost-button" type="button">日志</button>
+        </div>
+
+        <div class="setting-card">
+          <label class="field">
+            <span class="field-label">默认整页翻译模式</span>
+            <select id="defaultMode">
+              <option value="translated_only">仅显示译文</option>
+              <option value="parallel">分段对照</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="setting-card">
+          <label class="field">
+            <span class="field-label">排除网站</span>
+            <div class="add-site-row">
+              <input type="text" id="newSite" placeholder="输入域名，如：example.com">
+              <button id="addSiteBtn" class="primary" type="button">添加</button>
+            </div>
+          </label>
+          <div id="excludedSites" class="excluded-sites"></div>
+        </div>
+
+        <div class="setting-card">
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <span class="field-label">启用调试日志</span>
+              <span class="toggle-desc">默认关闭，仅在排查问题时开启。</span>
+            </span>
+            <span class="switch">
+              <input type="checkbox" id="debugLoggingEnabled">
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+
+        <div id="logViewer" class="log-viewer"></div>
+        <div class="status-bar">
+          <span id="saveStatus"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="shared/constants.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

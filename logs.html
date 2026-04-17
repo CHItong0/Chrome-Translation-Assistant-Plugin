@@ -75,6 +75,16 @@
   </div>
 
   <script>
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
     function loadLogs() {
       chrome.storage.local.get(['translationLogs'], (result) => {
         const logs = result.translationLogs || [];
@@ -85,14 +95,17 @@
           return;
         }
 
-        container.innerHTML = logs.map(log => `
+        container.innerHTML = logs.map(log => {
+          const level = ['INFO', 'WARN', 'ERROR'].includes(log.level) ? log.level : 'INFO';
+          return `
           <div class="log-item">
-            <span class="log-time">${log.time}</span>
-            <span class="log-level ${log.level}">${log.level}</span>
-            <span class="log-message">${log.message}</span>
-            ${log.data ? `<div class="log-data">${JSON.stringify(log.data, null, 2)}</div>` : ''}
+            <span class="log-time">${escapeHtml(log.time)}</span>
+            <span class="log-level ${level}">${escapeHtml(log.level)}</span>
+            <span class="log-message">${escapeHtml(log.message)}</span>
+            ${log.data ? `<div class="log-data">${escapeHtml(JSON.stringify(log.data, null, 2))}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
       });
     }
 

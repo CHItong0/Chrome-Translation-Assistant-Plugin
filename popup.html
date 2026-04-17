@@ -3,281 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 翻译助手设置</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      width: 380px;
-      padding: 15px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
-      margin: 0;
-    }
-    h2 {
-      margin: 0 0 15px 0;
-      color: #333;
-      font-size: 18px;
-      text-align: center;
-    }
-
-    /* Tab 导航 */
-    .tabs {
-      display: flex;
-      border-bottom: 2px solid #e0e0e0;
-      margin-bottom: 15px;
-    }
-    .tab {
-      flex: 1;
-      padding: 10px;
-      text-align: center;
-      cursor: pointer;
-      font-size: 14px;
-      color: #666;
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -2px;
-      transition: all 0.2s;
-    }
-    .tab:hover {
-      color: #333;
-      background: #f0f0f0;
-    }
-    .tab.active {
-      color: #4CAF50;
-      border-bottom-color: #4CAF50;
-      font-weight: 600;
-    }
-
-    /* Tab 内容 */
-    .tab-content {
-      display: none;
-    }
-    .tab-content.active {
-      display: block;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 5px;
-      font-size: 12px;
-      color: #333;
-    }
-    input[type="text"],
-    input[type="password"],
-    select {
-      width: 100%;
-      padding: 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      box-sizing: border-box;
-      font-size: 12px;
-      margin-bottom: 10px;
-    }
-    button {
-      padding: 8px 16px;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-    button.primary {
-      background: #4CAF50;
-    }
-    button.primary:hover {
-      background: #45a049;
-    }
-    button.secondary {
-      background: #666;
-    }
-    button.secondary:hover {
-      background: #555;
-    }
-    button.danger {
-      background: #f44336;
-    }
-    button.danger:hover {
-      background: #d32f2f;
-    }
-    button.small {
-      padding: 4px 8px;
-      font-size: 11px;
-    }
-
-    /* 模型列表 */
-    .model-list {
-      max-height: 250px;
-      overflow-y: auto;
-      margin-bottom: 10px;
-    }
-    .model-item {
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      padding: 10px;
-      margin-bottom: 8px;
-      transition: all 0.2s;
-    }
-    .model-item:hover {
-      background: #f9f9f9;
-    }
-    .model-item.active {
-      border-color: #4CAF50;
-      background: #f0f9f0;
-    }
-    .model-item .model-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .model-item .model-name {
-      font-weight: 600;
-      font-size: 14px;
-      color: #333;
-    }
-    .model-item .model-badge {
-      font-size: 10px;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: #4CAF50;
-      color: white;
-    }
-    .model-item .model-info {
-      font-size: 11px;
-      color: #666;
-      margin-top: 5px;
-    }
-    .model-item .model-actions {
-      margin-top: 8px;
-      display: flex;
-      gap: 5px;
-    }
-
-    /* 添加/编辑表单 */
-    .model-form {
-      border: 1px dashed #ccc;
-      border-radius: 6px;
-      padding: 12px;
-      margin-top: 10px;
-    }
-    .model-form h4 {
-      margin: 0 0 10px 0;
-      font-size: 13px;
-      color: #666;
-    }
-    .form-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    /* 排除网站 */
-    .excluded-sites {
-      max-height: 150px;
-      overflow-y: auto;
-      margin-top: 10px;
-    }
-    .site-tag {
-      display: inline-block;
-      padding: 4px 8px;
-      background: #e0e0e0;
-      border-radius: 4px;
-      margin: 3px;
-      font-size: 11px;
-    }
-    .site-tag .remove {
-      cursor: pointer;
-      margin-left: 5px;
-      color: #666;
-    }
-    .site-tag .remove:hover {
-      color: red;
-    }
-
-    .add-site-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .add-site-row input {
-      flex: 1;
-      margin-bottom: 0;
-    }
-
-    .section {
-      background: white;
-      padding: 15px;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      margin-bottom: 15px;
-    }
-
-    #saveStatus {
-      display: block;
-      text-align: center;
-      margin-top: 10px;
-      font-size: 12px;
-      color: #4CAF50;
-    }
-  </style>
+  <title>AI 翻译助手</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h2>AI 翻译助手设置</h2>
-
-  <!-- Tab 导航 -->
-  <div class="tabs">
-    <button class="tab active" data-tab="models">AI 模型配置</button>
-    <button class="tab" data-tab="settings">翻译设置</button>
-  </div>
-
-  <!-- Tab 1: AI 模型配置 -->
-  <div id="tab-models" class="tab-content active">
-    <div id="modelList" class="model-list"></div>
-
-    <div id="modelForm" class="model-form" style="display: none;">
-      <h4 id="formTitle">添加新模型</h4>
-      <input type="hidden" id="editModelIndex">
-      <input type="text" id="modelName" placeholder="模型名称（如：ChatGPT）">
-      <input type="text" id="modelType" placeholder="类型（openai/zhipu/anthropic/custom）">
-      <input type="text" id="apiUrl" placeholder="API 端点 URL">
-      <input type="password" id="apiKey" placeholder="API Key（修改时留空不修改）">
-      <input type="text" id="modelId" placeholder="模型 ID（如：gpt-3.5-turbo）">
-      <div class="form-actions">
-        <button id="saveModelBtn" class="primary">保存</button>
-        <button id="cancelModelBtn" class="secondary">取消</button>
+  <div class="quick-shell">
+    <header class="quick-header">
+      <div class="quick-header__copy">
+        <div class="quick-eyebrow">Quick Controls</div>
+        <div class="quick-title-row">
+          <h1>AI 翻译助手</h1>
+          <span id="activeModelBadge" class="summary-pill">未启用模型</span>
+        </div>
+        <p class="quick-subtitle">基础配置在这里，详细模型配置进页面配置。</p>
       </div>
-    </div>
+      <button id="viewLogsBtn" class="ghost-button" type="button">日志</button>
+    </header>
 
-    <button id="addModelBtn" class="secondary" style="width: 100%;">+ 添加模型</button>
-  </div>
-
-  <!-- Tab 2: 翻译设置 -->
-  <div id="tab-settings" class="tab-content">
-    <div class="section">
-      <label>默认翻译模式</label>
-      <select id="defaultMode">
-        <option value="translated_only">仅显示译文</option>
-        <option value="parallel">分段对照</option>
-      </select>
-    </div>
-
-    <div class="section">
-      <label>排除的网站（这些网站不会触发翻译）</label>
-      <div class="add-site-row">
-        <input type="text" id="newSite" placeholder="输入域名，如: example.com">
-        <button id="addSiteBtn" class="primary">添加</button>
+    <section class="quick-card">
+      <div class="summary-row summary-row--compact">
+        <span id="modeBadge" class="summary-pill summary-pill--soft">模式：仅显示译文</span>
       </div>
-      <div id="excludedSites" class="excluded-sites"></div>
-    </div>
+
+      <div class="control-grid">
+        <label class="field field--compact">
+          <span class="field-label">当前模型</span>
+          <select id="activeModelSelect"></select>
+        </label>
+
+        <label class="field field--compact">
+          <span class="field-label">默认模式</span>
+          <select id="defaultMode">
+            <option value="translated_only">仅显示译文</option>
+            <option value="parallel">分段对照</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button id="translatePageBtn" class="primary action-primary" type="button">翻译当前页面</button>
+        <button id="openSettingsBtn" class="secondary action-secondary" type="button">页面配置</button>
+      </div>
+
+      <p id="quickHint" class="quick-hint">模型新增、编辑、删除，以及站点规则配置都在页面配置中完成。</p>
+    </section>
+
+    <div id="logViewer" class="log-viewer"></div>
+    <footer class="status-bar">
+      <span id="saveStatus"></span>
+    </footer>
   </div>
 
-  <button id="saveBtn" class="primary" style="width: 100%;">保存设置</button>
-  <button id="viewLogsBtn" class="secondary" style="width: 100%; margin-top: 8px;">查看日志</button>
-  <div id="logViewer" style="display:none; margin-top:10px; max-height:200px; overflow:auto; background:#f5f5f5; padding:10px; border-radius:4px; font-size:11px; font-family:monospace;"></div>
-  <span id="saveStatus"></span>
-
+  <script src="shared/constants.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
